@@ -1572,7 +1572,7 @@ function pnrLitros(nombre){ // CC, ML, LT, LITRO: contenido total en litros (con
   var m=n.match(/(\d+(?:\.\d+)?)\s*(CC|ML|LTS?|LITROS?|L)\b/);
   if(m){var c=n.match(/(\d+)\s*(UNIDADES|UNID|UND|UN|U)\b/);return lt(+m[1],m[2])*(c?(+c[1]||1):1)}
   return /\b(LITROS?|LTS?)\b/.test(n)?1:0}
-function pnrPPUM(nombre,precio,forzar){ // regla única de PPUM para todos los formatos
+function pnrPPUM0(nombre,precio,forzar){ // regla única de PPUM para todos los formatos
   var n=" "+String(nombre||"").toUpperCase().replace(/\n/g," ").replace(/,/g,".")+" ";
   var fr=n.match(/(\d+)\s*\/\s*(\d+)\s*(KG|KILOS?|K)\b/); // 1/4 KG, 1/2 KILO
   function kg(){if(fr)return (+fr[1])/(+fr[2]||1);
@@ -1588,6 +1588,47 @@ function pnrPPUM(nombre,precio,forzar){ // regla única de PPUM para todos los f
   if(cant>1)return r("UNIDAD",cant);                                    // más de una unidad: por unidad
   var k=kg();if(k>0)return r("KILO",k);                                 // gramos: por kilo
   return r("UNIDAD",1)}
+// ---- varios gramajes en la descripción: se pregunta si usar el PPUM del producto de más valor ----
+function pnrMedidas(nombre){ // medidas distintas del mismo tipo (peso o volumen) en el nombre
+  var n=" "+String(nombre||"").toUpperCase().replace(/\n/g," ").replace(/,/g,".")+" ";
+  if(/\d+\s*\/\s*\d+\s*(KG|KILOS?|K)\b/.test(n)||/\d+\s*X\s*\d/.test(n))return null;   // 1/4 KG o packs: no aplica
+  var re=/(\d+(?:\.\d+)?)\s*(KG|KILOS?|GRS?|G|CC|ML|LTS?|LITROS?|L)\b/g,m,kg=[],lt=[];
+  while((m=re.exec(n))){var q=+m[1],u=m[2];if(!(q>0))continue;
+    if(/^(KG|KILO|KILOS)$/.test(u))kg.push(q);else if(/^G/.test(u))kg.push(q/1000);
+    else if(/^(CC|ML)$/.test(u))lt.push(q/1000);else lt.push(q<100?q:q/1000)}
+  function uni(a){var o=[];a.forEach(function(x){x=+x.toFixed(4);if(o.indexOf(x)<0)o.push(x)});return o}
+  kg=uni(kg);lt=uni(lt);
+  if(lt.length>1)return {u:"LITRO",q:lt};if(kg.length>1)return {u:"KILO",q:kg};return null}
+var PNR_MK="pnrPPUM_multi",pnrMultiPend={},pnrMultiT=null;
+function pnrMultiDec(){try{return JSON.parse(localStorage.getItem(PNR_MK)||"{}")}catch(e){return{}}}
+function pnrMultiClave(n){return String(n||"").toUpperCase().replace(/\s+/g," ").trim()}
+function pnrMultiPreguntar(){
+  var nombres=Object.keys(pnrMultiPend).filter(function(k){return Date.now()-pnrMultiPend[k]<4000});pnrMultiPend={};
+  if(!nombres.length||document.getElementById("pnr-multi"))return;
+  var d=document.createElement("div");d.id="pnr-multi";
+  d.style.cssText="position:fixed;inset:0;background:rgba(20,18,15,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+  var lis=nombres.slice(0,6).map(function(x){return "<li>"+x.replace(/</g,"&lt;")+"</li>"}).join("")+(nombres.length>6?"<li>… y "+(nombres.length-6)+" más</li>":"");
+  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3);color:#1d1d1b">'+
+    '<div style="font-size:19px;font-weight:800;margin-bottom:6px">⚠ Existe más de un gramaje en la descripción</div>'+
+    '<ul style="margin:0 0 10px;padding-left:18px;font-size:13px;color:#555;max-height:150px;overflow:auto">'+lis+'</ul>'+
+    '<div style="font-size:15px;margin-bottom:16px">¿Deseas poner el PPUM del producto de más valor?</div>'+
+    '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">'+
+    '<button data-v="first" style="font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer">No, usar el primero</button>'+
+    '<button data-v="max" style="font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;border:1px solid #e1251b;background:#e1251b;color:#fff;cursor:pointer">Sí, el de más valor</button></div></div>';
+  d.addEventListener("click",function(e){var v=e.target.dataset&&e.target.dataset.v;if(!v)return;
+    var dec=pnrMultiDec();nombres.forEach(function(x){dec[x]=v});try{localStorage.setItem(PNR_MK,JSON.stringify(dec))}catch(er){}
+    d.remove();if(v==="first")location.reload()});   // "Sí" ya está aplicado en pantalla; "No" vuelve a dibujar con el primero
+  document.body.appendChild(d);d.querySelector('[data-v="max"]').focus();
+}
+function pnrPPUM(nombre,precio,forzar){
+  var r=pnrPPUM0(nombre,precio,forzar);
+  if(forzar&&forzar!=="KILO"&&forzar!=="LITRO")return r;
+  var md=pnrMedidas(nombre);if(!md||(r.u!==md.u))return r;
+  var k=pnrMultiClave(nombre),dec=pnrMultiDec()[k];
+  if(dec==="first")return r;
+  if(!dec){pnrMultiPend[k]=Date.now();clearTimeout(pnrMultiT);pnrMultiT=setTimeout(pnrMultiPreguntar,1200)}
+  var qmin=Math.min.apply(null,md.q);return {u:r.u,v:Math.round(precio/qmin),tot:qmin}}   // más valor = menor contenido
+
 
 
   
@@ -2086,6 +2127,118 @@ var ck=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=funct
 @media print{.pnr-link-bajas{display:none!important}}
 </style>
 <style id="pnr-cuarto-css">.carta-price .suf4{font-size:24px;line-height:.95!important;font-weight:900;align-self:flex-end;margin:0 0 4px 2px;text-align:left;letter-spacing:0;flex:none}</style>
+<script id="pnr-cfg-local">
+(function(){
+var c=null;try{c=JSON.parse(localStorage.getItem("pnrConfig")||"null")}catch(e){}
+if(!c||!c.local)return;
+var l=document.getElementById("imp-local"),n=document.getElementById("imp-nombre");if(!l||!n)return;
+l.value=c.local;n.value=c.nombreLocal||n.value;
+try{localStorage.setItem("cartel_local",c.local);localStorage.setItem("cartel_nombre_local",n.value)}catch(e){}
+var fl=l.closest(".field"),fn=n.closest(".field");fl.style.display="none";fn.style.display="none";
+var row=fl.parentNode,info=document.createElement("div");
+info.style.cssText="font-size:13px;margin:0 0 10px;padding:8px 10px;background:#f4f2ee;border-radius:8px";
+info.innerHTML="Local <b>"+c.local+"</b> · "+String(c.nombreLocal||"").replace(/</g,"&lt;")+' <span style="color:#8a857c">(se cambia en el menú principal)</span>';
+row.parentNode.insertBefore(info,row);
+["input","change"].forEach(function(t){l.dispatchEvent(new Event(t,{bubbles:true}));n.dispatchEvent(new Event(t,{bubbles:true}))});
+})();
+</script>
+<style id="pnr-barra2-css">
+.pnr-bar .pnr-act{display:flex;gap:8px;align-items:center}
+.pnr-bar .pnr-btn{gap:7px}
+.pnr-bar .pnr-btn.limpiar{gap:7px;padding:0 13px}
+.pnr-bar .pnr-btn.limpiar svg{width:19px;height:19px;flex:none;transform-origin:70% 90%;transition:transform .2s}
+.pnr-bar .pnr-btn.limpiar:hover svg{animation:pnrBarrer .7s ease-in-out infinite}
+.pnr-bar .pnr-btn.limpiar.go svg{animation:pnrBarrerFin .55s ease-out}
+.pnr-bar .pnr-btn.limpiar .polvo{position:relative;width:0;height:0}
+.pnr-bar .pnr-btn.limpiar .polvo i{position:absolute;left:-14px;top:4px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:0}
+.pnr-bar .pnr-btn.limpiar.go .polvo i{animation:pnrPolvo .55s ease-out}
+.pnr-bar .pnr-btn.limpiar.go .polvo i:nth-child(2){animation-delay:.06s;left:-10px}
+.pnr-bar .pnr-btn.limpiar.go .polvo i:nth-child(3){animation-delay:.12s;left:-17px}
+@keyframes pnrBarrer{0%,100%{transform:rotate(0)}30%{transform:rotate(-16deg)}70%{transform:rotate(12deg)}}
+@keyframes pnrBarrerFin{0%{transform:rotate(0)}35%{transform:rotate(-28deg) translateX(-3px)}70%{transform:rotate(18deg) translateX(3px)}100%{transform:rotate(0)}}
+@keyframes pnrPolvo{0%{opacity:.9;transform:translate(0,0)}100%{opacity:0;transform:translate(-14px,-10px) scale(.3)}}
+.pnr-bar .pnr-btn .ico{width:17px;height:17px;flex:none}
+#pnr-print{display:none}
+@media print{body.pnr-imp>*:not(#pnr-print){display:none!important}body.pnr-imp #pnr-print{display:block!important}
+  #pnr-print .hoja{transform:none!important;box-shadow:none!important;margin:0!important;break-after:page;page-break-after:always}
+  #pnr-print .hoja:last-child{break-after:auto;page-break-after:auto}}
+</style>
+<script id="pnr-barra2">
+/* Barra estándar: Limpiar · Imprimir · Descargar PDF en todos los formatos */
+(function(){
+var bar0=document.querySelector(".pnr-bar");if(!bar0)return;var act=bar0.querySelector(".pnr-act");if(!act){act=document.createElement("div");act.className="pnr-act";bar0.appendChild(act)}
+function q(ids){for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)return e}return null}
+var bClear=q(["b-clear","btn-limpiar","btn-vaciar","clearQueue","btn-desmarcar"]),
+    bPrint=q(["b-print","btn-print","printBtn"]),
+    bPdf=q(["btn-pdf","pdfBtn","btn-exportar"]);
+var ICO_P='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';
+var ICO_D='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>';
+var ICO_L='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 3l-7.5 7.5"/><path d="M11.5 10.5l3 3-2.5 6.5c-2.5-.5-6.5-2.5-8.5-6l1.5-1.5 2 .5-.5-2z"/><path d="M8 14.5l-1.5 2"/><path d="M10.5 16l-1 2.2"/></svg><span class="polvo"><i></i><i></i><i></i></span>';
+function etiqueta(b,ico,txt,pri){b.className="pnr-btn"+(pri?" pri":"");b.removeAttribute("style");b.innerHTML=ico+"<span>"+txt+"</span>";b.title=txt;
+  // si el formato cambia el texto del botón (ej. "Generando PDF…") y lo devuelve sin ícono, se vuelve a poner
+  new MutationObserver(function(){if(!b.querySelector(".ico")&&!b.disabled&&/^(imprimir|descargar pdf|imprimir \/ pdf)$/i.test(b.textContent.trim())){b.innerHTML=ico+"<span>"+txt+"</span>"}}).observe(b,{childList:true,characterData:true,subtree:true})}
+// páginas a imprimir / descargar
+function paginas(){
+  var pr=document.querySelectorAll("#print .hoja");if(pr.length)return [].slice.call(pr);
+  return [].filter.call(document.querySelectorAll(".hoja"),function(h){return !h.closest("#pnr-print")&&!h.closest("#medir")&&h.offsetWidth});
+}
+// deja que el formato arme su impresión (si la arma al apretar imprimir) sin abrir el diálogo
+function prepararDelFormato(){return new Promise(function(res){
+  if(!bPrint||bPrint.dataset.pnrGen){res();return}
+  var orig=window.print,listo=false;window.print=function(){if(!listo){listo=true;window.print=orig;setTimeout(res,30)}};
+  try{bPrint.dispatchEvent(new MouseEvent("click",{bubbles:true}))}catch(e){}
+  setTimeout(function(){if(!listo){listo=true;window.print=orig;res()}},2500);
+})}
+function aviso(m){var t=document.getElementById("toast");if(t&&t.classList){t.textContent=m;t.classList.add("show");clearTimeout(aviso.h);aviso.h=setTimeout(function(){t.classList.remove("show")},2600)}else console.log(m)}
+// Limpiar
+if(bClear){
+  var vis=bClear.closest(".pnr-bar")?bClear:null,bt=vis||document.createElement("button");
+  if(!vis){bt.type="button";bt.onclick=function(){bClear.click()}}
+  bt.className="pnr-btn limpiar";bt.removeAttribute("style");bt.innerHTML=ICO_L+"<span>Limpiar</span>";bt.title="Limpiar pantalla (vaciar la lista)";
+  bt.addEventListener("click",function(){bt.classList.remove("go");void bt.offsetWidth;bt.classList.add("go");setTimeout(function(){bt.classList.remove("go")},650)},true);
+  act.appendChild(bt);
+}
+// Imprimir
+if(!bPrint){
+  bPrint=document.createElement("button");bPrint.type="button";bPrint.dataset.pnrGen="1";
+  bPrint.onclick=function(){var hs=paginas();if(!hs.length){aviso("No hay carteles para imprimir");return}
+    var box=document.getElementById("pnr-print");if(!box){box=document.createElement("div");box.id="pnr-print";document.body.appendChild(box)}
+    box.innerHTML="";hs.forEach(function(h){var c=h.cloneNode(true);c.style.transform="none";box.appendChild(c)});
+    var ori=hs[0].offsetWidth>hs[0].offsetHeight?"landscape":"portrait",st=document.getElementById("pnr-pg");if(!st){st=document.createElement("style");st.id="pnr-pg";document.head.appendChild(st)}
+    st.textContent="@media print{@page{size:A4 "+ori+";margin:0}}";
+    document.body.classList.add("pnr-imp");setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove("pnr-imp")},500)},60)};
+}
+etiqueta(bPrint,ICO_P,"Imprimir",1);act.appendChild(bPrint);
+// Descargar PDF
+if(!bPdf){
+  bPdf=document.createElement("button");bPdf.type="button";
+  bPdf.onclick=async function(){
+    if(typeof html2canvas==="undefined"||!window.jspdf){aviso("No se pudo cargar el generador de PDF.");return}
+    var btn=bPdf,txt=btn.innerHTML;btn.disabled=true;btn.innerHTML=ICO_D+"<span>Preparando…</span>";
+    try{
+      await prepararDelFormato();
+      var hs=paginas();if(!hs.length){aviso("No hay carteles para descargar");return}
+      var doc=null,tmp=document.createElement("div");tmp.style.cssText="position:fixed;left:-20000px;top:0";document.body.appendChild(tmp);
+      for(var i=0;i<hs.length;i++){
+        btn.innerHTML=ICO_D+"<span>PDF "+(i+1)+"/"+hs.length+"</span>";
+        var c=hs[i].cloneNode(true);c.style.transform="none";c.style.boxShadow="none";c.style.margin="0";tmp.innerHTML="";tmp.appendChild(c);
+        if(!c.offsetWidth){var cs=getComputedStyle(hs[i]);c.style.width=cs.width;c.style.height=cs.height}
+        var land=c.offsetWidth>c.offsetHeight,o=land?"landscape":"portrait";
+        var cv=await html2canvas(c,{scale:2,backgroundColor:"#ffffff"});
+        if(!doc)doc=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:o});else doc.addPage("a4",o);
+        doc.addImage(cv.toDataURL("image/jpeg",.93),"JPEG",0,0,land?297:210,land?210:297,undefined,"FAST");
+      }
+      document.body.removeChild(tmp);
+      var d=new Date(),nom=(document.title||"carteles").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)+"-"+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+".pdf";
+      var url=URL.createObjectURL(doc.output("blob")),a=document.createElement("a");a.href=url;a.download=nom;document.body.appendChild(a);a.click();document.body.removeChild(a);
+      setTimeout(function(){URL.revokeObjectURL(url)},4000);aviso("PDF descargado: "+nom);
+    }catch(e){aviso("Ocurrió un problema generando el PDF.")}
+    finally{btn.disabled=false;btn.innerHTML=txt}
+  };
+}
+etiqueta(bPdf,ICO_D,"Descargar PDF");act.appendChild(bPdf);
+})();
+</script>
 <script id="pnr-sesion">
 /* Tiempo de sesión activa (compartido por todos los formatos). Cuenta solo con la pestaña visible y uso reciente. */
 (function(){
