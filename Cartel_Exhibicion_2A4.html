@@ -141,7 +141,7 @@ footer.cred{font-size:11px;color:var(--muted);text-align:center;padding:14px 0 4
 
   <h2>Carteles <span id="cnt2"></span></h2>
   <div id="list"></div>
-  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados</footer>
+  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v63 · actualizada el 29-11-2026</span></footer>
 </aside>
 <section class="prev">
   <div id="sheets"></div>
@@ -201,7 +201,7 @@ function pnrPPUM0(nombre,precio,forzar){ // regla única de PPUM para todos los 
   if(cant>1)return r("UNIDAD",cant);                                    // más de una unidad: por unidad
   var k=kg();if(k>0)return r("KILO",k);                                 // gramos: por kilo
   return r("UNIDAD",1)}
-// ---- varios gramajes en la descripción: se pregunta si usar el PPUM del producto de más valor ----
+// ---- descripciones ambiguas para el PPUM: se pregunta en pantalla y la respuesta queda guardada ----
 function pnrMedidas(nombre){ // medidas distintas del mismo tipo (peso o volumen) en el nombre
   var n=" "+String(nombre||"").toUpperCase().replace(/\n/g," ").replace(/,/g,".")+" ";
   if(/\d+\s*\/\s*\d+\s*(KG|KILOS?|K)\b/.test(n)||/\d+\s*X\s*\d/.test(n))return null;   // 1/4 KG o packs: no aplica
@@ -211,35 +211,64 @@ function pnrMedidas(nombre){ // medidas distintas del mismo tipo (peso o volumen
     else if(/^(CC|ML)$/.test(u))lt.push(q/1000);else lt.push(q<100?q:q/1000)}
   function uni(a){var o=[];a.forEach(function(x){x=+x.toFixed(4);if(o.indexOf(x)<0)o.push(x)});return o}
   kg=uni(kg);lt=uni(lt);
-  if(lt.length>1)return {u:"LITRO",q:lt};if(kg.length>1)return {u:"KILO",q:kg};return null}
-var PNR_MK="pnrPPUM_multi",pnrMultiPend={},pnrMultiT=null;
+  return {u:lt.length?"LITRO":"KILO",q:lt.length?lt:kg,kg:kg,lt:lt}}
+function pnrUnidades(nombre){ // "12UN 300G": unidades + un solo gramaje (¿total o por unidad?)
+  var n=" "+String(nombre||"").toUpperCase().replace(/\n/g," ").replace(/,/g,".")+" ";
+  if(/\d+\s*X\s*\d/.test(n)||/\d+\s*\/\s*\d+\s*(KG|KILOS?|K)\b/.test(n))return null;
+  // "170GR X 2UN": gramaje de cada unidad, sin duda
+  var cx=n.match(/(\d+(?:\.\d+)?)\s*(KG|KILOS?|GRS?|G|CC|ML|LTS?|LITROS?|L)\s*X\s*(\d+)\s*(UNIDADES|UNIDAD|UNID|UND|UN|U)?\b/);
+  if(cx){var q=+cx[1],u=cx[2],lt=!/^(KG|KILO|KILOS|G|GR|GRS)$/.test(u);q=/^(KG|KILO|KILOS)$/.test(u)?q:/^G/.test(u)?q/1000:/^(CC|ML)$/.test(u)?q/1000:(q<100?q:q/1000);
+    if(+cx[3]>1)return {n:+cx[3],u:lt?"LITRO":"KILO",q:q,claro:true}}
+  var cu=n.match(/(\d+)\s*(UNIDADES|UNIDAD|UNID|UND|UN|U)\b/);if(!cu||!(+cu[1]>1))return null;
+  var md=pnrMedidas(n);if(!md||md.q.length!==1||(md.kg.length&&md.lt.length))return null;
+  return {n:+cu[1],u:md.u,q:md.q[0]}}
+var PNR_MK="pnrPPUM_multi",pnrPend={},pnrMultiT=null;
 function pnrMultiDec(){try{return JSON.parse(localStorage.getItem(PNR_MK)||"{}")}catch(e){return{}}}
 function pnrMultiClave(n){return String(n||"").toUpperCase().replace(/\s+/g," ").trim()}
+function pnrPendiente(tipo,k){pnrPend[tipo+"|"+k]=Date.now();clearTimeout(pnrMultiT);pnrMultiT=setTimeout(pnrMultiPreguntar,1200)}
 function pnrMultiPreguntar(){
-  var nombres=Object.keys(pnrMultiPend).filter(function(k){return Date.now()-pnrMultiPend[k]<4000});pnrMultiPend={};
-  if(!nombres.length||document.getElementById("pnr-multi"))return;
-  var d=document.createElement("div");d.id="pnr-multi";
-  d.style.cssText="position:fixed;inset:0;background:rgba(20,18,15,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
-  var lis=nombres.slice(0,6).map(function(x){return "<li>"+x.replace(/</g,"&lt;")+"</li>"}).join("")+(nombres.length>6?"<li>… y "+(nombres.length-6)+" más</li>":"");
-  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3);color:#1d1d1b">'+
-    '<div style="font-size:19px;font-weight:800;margin-bottom:6px">⚠ Existe más de un gramaje en la descripción</div>'+
-    '<ul style="margin:0 0 10px;padding-left:18px;font-size:13px;color:#555;max-height:150px;overflow:auto">'+lis+'</ul>'+
-    '<div style="font-size:15px;margin-bottom:16px">¿Deseas poner el PPUM del producto de más valor?</div>'+
-    '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">'+
-    '<button data-v="first" style="font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer">No, usar el primero</button>'+
-    '<button data-v="max" style="font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;border:1px solid #e1251b;background:#e1251b;color:#fff;cursor:pointer">Sí, el de más valor</button></div></div>';
-  d.addEventListener("click",function(e){var v=e.target.dataset&&e.target.dataset.v;if(!v)return;
-    var dec=pnrMultiDec();nombres.forEach(function(x){dec[x]=v});try{localStorage.setItem(PNR_MK,JSON.stringify(dec))}catch(er){}
-    d.remove();if(v==="first")location.reload()});   // "Sí" ya está aplicado en pantalla; "No" vuelve a dibujar con el primero
-  document.body.appendChild(d);d.querySelector('[data-v="max"]').focus();
+  if(document.getElementById("pnr-multi"))return;
+  var ks=Object.keys(pnrPend).filter(function(k){return Date.now()-pnrPend[k]<4000});pnrPend={};
+  var multi=ks.filter(function(k){return k.indexOf("M|")===0}).map(function(k){return k.slice(2)}),
+      unid=ks.filter(function(k){return k.indexOf("U|")===0}).map(function(k){return k.slice(2)});
+  var cola=[];if(multi.length)cola.push(["M",multi]);if(unid.length)cola.push(["U",unid]);
+  (function sig(){
+    var c=cola.shift();if(!c)return;var tipo=c[0],nombres=c[1];
+    var lis=nombres.slice(0,6).map(function(x){return "<li>"+x.replace(/</g,"&lt;")+"</li>"}).join("")+(nombres.length>6?"<li>… y "+(nombres.length-6)+" más</li>":"");
+    var tit=tipo==="M"?"Existe más de un gramaje en la descripción":"La descripción trae unidades y gramaje";
+    var preg=tipo==="M"?"¿Deseas poner el PPUM del producto de más valor?":"¿El gramaje es el <b>total</b> del paquete o el de <b>cada unidad</b>?";
+    var bA=tipo==="M"?["first","No, usar el primero"]:["each","Cada unidad (se multiplica)"],
+        bB=tipo==="M"?["max","Sí, el de más valor"]:["total","Total del paquete"];
+    var d=document.createElement("div");d.id="pnr-multi";
+    d.style.cssText="position:fixed;inset:0;background:rgba(20,18,15,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+    d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:470px;width:100%;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3);color:#1d1d1b">'+
+      '<div style="font-size:19px;font-weight:800;margin-bottom:6px">⚠ '+tit+'</div>'+
+      '<ul style="margin:0 0 10px;padding-left:18px;font-size:13px;color:#555;max-height:150px;overflow:auto">'+lis+'</ul>'+
+      '<div style="font-size:15px;margin-bottom:16px">'+preg+'</div>'+
+      '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">'+
+      '<button data-v="'+bA[0]+'" style="font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer">'+bA[1]+'</button>'+
+      '<button data-v="'+bB[0]+'" style="font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;border:1px solid #e1251b;background:#e1251b;color:#fff;cursor:pointer">'+bB[1]+'</button></div></div>';
+    d.addEventListener("click",function(e){var v=e.target.dataset&&e.target.dataset.v;if(!v)return;
+      var dec=pnrMultiDec();nombres.forEach(function(x){dec[tipo+"|"+x]=v});try{localStorage.setItem(PNR_MK,JSON.stringify(dec))}catch(er){}
+      d.remove();if(v==="first"||v==="each"){location.reload();return}sig()});   // la opción roja ya está aplicada en pantalla
+    document.body.appendChild(d);d.querySelector('[data-v="'+bB[0]+'"]').focus();
+  })();
 }
+// true si el PPUM de un archivo no se debe usar tal cual (descripción ambigua)
+function pnrPPUMAmbiguo(nombre){var u=pnrUnidades(nombre);if(u)return !u.claro;var md=pnrMedidas(nombre);return !!(md&&md.q.length>1)}
 function pnrPPUM(nombre,precio,forzar){
+  var k=pnrMultiClave(nombre),dec=pnrMultiDec();
+  // unidades + gramaje: total del paquete (por defecto) o por cada unidad
+  var un=pnrUnidades(nombre);
+  if(un&&un.claro&&(!forzar||forzar===un.u)){var tc=un.n*un.q;return {u:un.u,v:Math.round(precio/tc),tot:tc}}
+  if(un&&(!forzar||forzar===un.u)){var d1=dec["U|"+k];if(!d1)pnrPendiente("U",k);
+    var tot=d1==="each"?un.n*un.q:un.q;return {u:un.u,v:Math.round(precio/tot),tot:tot}}
   var r=pnrPPUM0(nombre,precio,forzar);
   if(forzar&&forzar!=="KILO"&&forzar!=="LITRO")return r;
-  var md=pnrMedidas(nombre);if(!md||(r.u!==md.u))return r;
-  var k=pnrMultiClave(nombre),dec=pnrMultiDec()[k];
-  if(dec==="first")return r;
-  if(!dec){pnrMultiPend[k]=Date.now();clearTimeout(pnrMultiT);pnrMultiT=setTimeout(pnrMultiPreguntar,1200)}
+  var md=pnrMedidas(nombre);if(!md||md.q.length<2||r.u!==md.u)return r;
+  var d2=dec["M|"+k]||dec[k];          // dec[k]: respuestas guardadas por la versión anterior
+  if(d2==="first")return r;
+  if(!d2)pnrPendiente("M",k);
   var qmin=Math.min.apply(null,md.q);return {u:r.u,v:Math.round(precio/qmin),tot:qmin}}   // más valor = menor contenido
 
 
