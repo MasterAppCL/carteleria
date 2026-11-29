@@ -80,16 +80,32 @@ footer{padding:0 5vw 24px;color:#9a958c;font-size:12px}
 @media (max-width:560px){.tip{display:none}.reloj{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}a.f:hover,a.f.sel{transform:none}a.f:hover .mesa>*{transform:none}}
 body{animation:pnrEntra .3s ease-out}@keyframes pnrEntra{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){body{animation:none}}
+
+/* configuración inicial */
+.cfg-bt{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin-left:8px;cursor:pointer;vertical-align:middle}
+.cfg-bt:hover{background:rgba(255,255,255,.3)}
+.cfg-fondo{position:fixed;inset:0;background:rgba(20,18,15,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.cfg-fondo.on{display:flex}
+.cfg{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:26px 24px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.cfg h2{margin:0 0 4px;font-size:22px;font-weight:900}
+.cfg p{margin:0 0 16px;color:var(--suave);font-size:14px}
+.cfg label{display:block;font-size:13px;font-weight:700;margin:0 0 12px}
+.cfg input{display:block;width:100%;margin-top:5px;font:inherit;font-size:16px;font-weight:400;padding:10px 12px;border:1px solid var(--linea);border-radius:8px}
+.cfg input:focus{outline:2px solid var(--rojo);border-color:transparent}
+.cfg .err{color:var(--rojo);font-size:13px;min-height:18px;margin:-4px 0 8px}
+.cfg .acc{display:flex;gap:8px;justify-content:flex-end}
+.cfg button{font:inherit;font-weight:700;font-size:15px;border-radius:999px;padding:10px 20px;cursor:pointer;border:1px solid var(--linea);background:#fff}
+.cfg button.pri{background:var(--rojo);color:#fff;border-color:var(--rojo)}
 </style>
 </head>
 <body>
 <header class="top">
   <div>
     <h1>Cartelería</h1>
-    <p>Elige el formato que vas a imprimir. Todo funciona sin internet desde esta carpeta.</p>
+    <p id="saludo">Elige el formato que vas a imprimir. Todo funciona sin internet desde esta carpeta.</p>
   </div>
   <span class="sp"></span>
-  <div class="reloj"><b id="hora">--:--</b><span id="fecha"></span></div>
+  <div class="reloj"><b id="hora">--:--</b><span id="fecha"></span><span id="sesion" style="display:block;margin-top:4px"></span></div>
 </header>
 
 <div class="barra">
@@ -203,6 +219,77 @@ function tick(){var d=new Date(),p=function(n){return("0"+n).slice(-2)};
   document.getElementById("hora").textContent=p(d.getHours())+":"+p(d.getMinutes());
   document.getElementById("fecha").textContent=D[d.getDay()]+" "+d.getDate()+" de "+M[d.getMonth()]}
 tick();setInterval(tick,15000);
+})();
+</script>
+<div class="cfg-fondo" id="cfg-fondo"><form class="cfg" id="cfg" autocomplete="off">
+  <h2>Configuración inicial</h2>
+  <p>Se usa para el encabezado de los carteles y para filtrar tu local en los archivos.</p>
+  <label>Tu nombre<input id="cfg-nom" placeholder="Ej: Patricio Navarro"></label>
+  <label>N° de local<input id="cfg-loc" placeholder="Ej: N693" maxlength="6"></label>
+  <label>Nombre del local<input id="cfg-nloc" placeholder="Ej: Sisa Mall Quilpué"></label>
+  <div class="err" id="cfg-err"></div>
+  <div class="acc"><button type="button" id="cfg-cancel">Cancelar</button><button type="submit" class="pri">Guardar</button></div>
+</form></div>
+<script>
+(function(){
+var K="pnrConfig",f=document.getElementById("cfg-fondo"),c=null;
+function $(i){return document.getElementById(i)}
+function esc(t){return String(t).replace(/[&<>"]/g,function(x){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]})}
+try{c=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}
+function saludo(){
+  var p=$("saludo");
+  if(!c){p.textContent="Elige el formato que vas a imprimir. Todo funciona sin internet desde esta carpeta.";return}
+  var h=new Date().getHours(),sal=h<12?"Buenos días":h<20?"Buenas tardes":"Buenas noches",nom=String(c.nombre).split(" ")[0];
+  p.innerHTML=sal+", <b>"+esc(nom)+"</b> · "+esc(c.local)+" "+esc(c.nombreLocal)+' <button class="cfg-bt" id="cfg-edit" type="button">Cambiar datos</button>';
+  $("cfg-edit").onclick=abrir}
+function abrir(){$("cfg-nom").value=c?c.nombre:"";$("cfg-loc").value=c?c.local:"";$("cfg-nloc").value=c?c.nombreLocal:"";$("cfg-err").textContent="";
+  $("cfg-cancel").style.display=c?"":"none";f.classList.add("on");setTimeout(function(){$("cfg-nom").focus()},50)}
+function cerrar(){f.classList.remove("on")}
+$("cfg-cancel").onclick=cerrar;
+f.addEventListener("click",function(e){if(e.target===f&&c)cerrar()});
+document.addEventListener("keydown",function(e){if(f.classList.contains("on")){e.stopPropagation();if(e.key==="Escape"&&c)cerrar()}},true);
+$("cfg-loc").addEventListener("blur",function(){var v=this.value.trim().toUpperCase();if(/^\d+$/.test(v))v="N"+v;this.value=v});
+$("cfg").addEventListener("submit",function(e){e.preventDefault();
+  var n=$("cfg-nom").value.trim(),l=$("cfg-loc").value.trim().toUpperCase(),nl=$("cfg-nloc").value.trim().toUpperCase();
+  if(/^\d+$/.test(l))l="N"+l;
+  if(!n||!l||!nl){$("cfg-err").textContent="Completa los tres datos.";return}
+  if(!/^N\d{3,4}$/.test(l)){$("cfg-err").textContent="El local va como N + número, ej: N693.";return}
+  c={nombre:n,local:l,nombreLocal:nl};
+  try{localStorage.setItem(K,JSON.stringify(c));
+    // se comparte con los formatos que piden local
+    localStorage.setItem("cartel_local",l);localStorage.setItem("cartel_nombre_local",nl);localStorage.setItem("liquidacionLocal",l)}catch(er){}
+  cerrar();saludo()});
+saludo();if(!c)abrir();
+})();
+</script>
+<script id="pnr-sesion">
+/* Tiempo de sesión activa (compartido por todos los formatos). Cuenta solo con la pestaña visible y uso reciente. */
+(function(){
+var K="pnrSesion",PASO=15,INACT=120,CORTE=1800,ult=Date.now();
+function hoy(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function leer(){try{return JSON.parse(localStorage.getItem(K)||"null")||{}}catch(e){return{}}}
+["mousemove","mousedown","keydown","touchstart","scroll","input"].forEach(function(t){window.addEventListener(t,function(){ult=Date.now()},{passive:true,capture:true})});
+function tick(){
+  if(document.visibilityState!=="visible"||Date.now()-ult>INACT*1000)return;
+  var s=leer(),now=Date.now(),d=hoy();
+  if(s.dia!==d){s.dia=d;s.hoy=0;s.sesiones=0}
+  if(!s.ultTick||now-s.ultTick>CORTE*1000){s.sesIni=now;s.ses=0;s.sesiones=(s.sesiones||0)+1}
+  s.ses=(s.ses||0)+PASO;s.hoy=(s.hoy||0)+PASO;s.total=(s.total||0)+PASO;s.ultTick=now;
+  try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}
+  if(window.pnrSesionPintar)window.pnrSesionPintar(s);
+}
+setInterval(tick,PASO*1000);
+window.pnrSesionLeer=leer;
+})();
+</script>
+<script>
+(function(){
+function hm(seg){seg=seg||0;var h=Math.floor(seg/3600),m=Math.floor(seg%3600/60);return h?h+" h "+("0"+m).slice(-2)+" min":m+" min"}
+window.pnrSesionPintar=function(s){var e=document.getElementById("sesion");if(!e)return;
+  var hoyOk=s.dia===(function(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)})();
+  e.textContent="Sesión activa "+(s.ultTick&&Date.now()-s.ultTick<1800000?hm(s.ses):"0 min")+" · hoy "+(hoyOk?hm(s.hoy):"0 min");
+  e.title="Solo cuenta el tiempo con la app abierta y en uso. Sesiones hoy: "+(hoyOk?s.sesiones||0:0)+" · total acumulado: "+hm(s.total)};
+window.pnrSesionPintar(window.pnrSesionLeer());
 })();
 </script>
 </body>

@@ -1000,5 +1000,25 @@ window.addEventListener("afterprint",function(){if(impreso){impreso=false;setTim
 // los PDF que se descargan (sin cuadro de impresión) avisan al terminar la descarga
 var ck=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){var r=ck.apply(this,arguments);if(this.hasAttribute("download")&&impreso){impreso=false;setTimeout(aviso,800)}return r};
 })();</script>
+<script id="pnr-sesion">
+/* Tiempo de sesión activa (compartido por todos los formatos). Cuenta solo con la pestaña visible y uso reciente. */
+(function(){
+var K="pnrSesion",PASO=15,INACT=120,CORTE=1800,ult=Date.now();
+function hoy(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function leer(){try{return JSON.parse(localStorage.getItem(K)||"null")||{}}catch(e){return{}}}
+["mousemove","mousedown","keydown","touchstart","scroll","input"].forEach(function(t){window.addEventListener(t,function(){ult=Date.now()},{passive:true,capture:true})});
+function tick(){
+  if(document.visibilityState!=="visible"||Date.now()-ult>INACT*1000)return;
+  var s=leer(),now=Date.now(),d=hoy();
+  if(s.dia!==d){s.dia=d;s.hoy=0;s.sesiones=0}
+  if(!s.ultTick||now-s.ultTick>CORTE*1000){s.sesIni=now;s.ses=0;s.sesiones=(s.sesiones||0)+1}
+  s.ses=(s.ses||0)+PASO;s.hoy=(s.hoy||0)+PASO;s.total=(s.total||0)+PASO;s.ultTick=now;
+  try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}
+  if(window.pnrSesionPintar)window.pnrSesionPintar(s);
+}
+setInterval(tick,PASO*1000);
+window.pnrSesionLeer=leer;
+})();
+</script>
 </body>
 </html>
