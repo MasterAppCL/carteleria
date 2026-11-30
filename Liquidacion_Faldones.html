@@ -70,7 +70,7 @@ textarea{resize:vertical;text-transform:uppercase}
 .wrap .hoja{transform:scale(.5);transform-origin:0 0}
 .bz-box input{padding:9px 10px!important;font-size:14px!important;border:2px solid #1d1d1b!important;border-radius:8px!important}
 .bz-info{font-size:12px;color:var(--muted);margin:6px 0}
-#bz-res{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+#bz-res{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
 #bz-res:empty{display:none}
 .bz-r{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:7px 9px;border-bottom:1px solid #f0ede7;font-size:12.5px}
 .bz-r:last-child{border-bottom:0}
@@ -83,6 +83,10 @@ textarea{resize:vertical;text-transform:uppercase}
 .bz-r mark{background:#fff3b0;color:inherit;padding:0}
 .bz-acc{display:flex;gap:6px;margin-top:8px}
 .bz-b{all:unset;cursor:pointer;flex:1;text-align:center;border-radius:8px;padding:8px;font-weight:700;font-size:12.5px;background:#1d1d1b;color:#fff}
+.bz-b.carga{display:block;width:100%;box-sizing:border-box;margin-bottom:8px;background:#e1251b;padding:10px}
+.bz-b.rojo{background:#e1251b}
+.bz-acc{margin:0 0 8px!important}
+.bz-r{cursor:pointer}.bz-r.on{background:#f1f8f2}
 .bz-b.ghost{background:#fff;color:#1d1d1b;border:1.5px solid #cfc9bd;flex:0 0 auto;padding:7px 10px}
 footer.cred{font-size:11px;color:var(--muted);text-align:center;padding:14px 0 4px}
 
@@ -131,15 +135,17 @@ footer.cred{font-size:11px;color:var(--muted);text-align:center;padding:14px 0 4
 </div>
 <main>
 <aside>
-  <h2>Buscar en liquidación <span id="bz-loc" style="font-weight:400"></span></h2>
-  <div class="bz-box"><input id="bz-q" type="search" placeholder="Escanea o escribe el código de barras, o busca por nombre…" autocomplete="off"></div>
-  <div class="bz-info" id="bz-info"></div>
-  <div id="bz-res"></div>
-  <div class="bz-acc"><button type="button" id="bz-todos" class="bz-b">Agregar todos los resultados</button><button type="button" id="bz-base" class="bz-b ghost">Cargar nueva liquidación (Excel)</button></div>
+  <h2>Liquidación <span id="bz-loc" style="font-weight:400"></span></h2>
+  <button type="button" id="bz-base" class="bz-b carga">Cargar liquidación (Excel)</button>
   <input type="file" id="bz-file" accept=".xlsx,.xls,.xlsm" hidden>
+  <div class="bz-box"><input id="bz-q" type="search" placeholder="Busca por producto, marca, sección, EAN o SAP…" autocomplete="off"></div>
+  <div class="bz-info" id="bz-info"></div>
+  <div class="bz-acc"><button type="button" id="bz-todos" class="bz-b">☑ Seleccionar todo</button><button type="button" id="bz-ninguno" class="bz-b ghost">Quitar todo</button><button type="button" id="bz-imp" class="bz-b rojo">Imprimir</button></div>
+  <div id="bz-res"></div>
+  <button type="button" id="bz-mas" class="bz-b ghost" style="display:none;width:100%;margin-top:6px;box-sizing:border-box">Mostrar más</button>
 
-  <h2>Cargar Excel</h2>
-  <div class="drop" id="drop">Arrastra el listado de obsolescencia o liquidación<br><small>Descripción, EAN o SAP, precio normal y precio liquidación (o %)</small></div>
+  <h2>Otro listado (opcional)</h2>
+  <div class="drop" id="drop">Arrastra la liquidación o un listado propio<br><small>Descripción, EAN o SAP, precio normal y precio liquidación (o %)</small></div>
   <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv" multiple hidden>
   <div class="msg" id="msg"></div>
 
@@ -150,7 +156,7 @@ footer.cred{font-size:11px;color:var(--muted);text-align:center;padding:14px 0 4
 
   <h2>Carteles <span id="cnt2"></span></h2>
   <div id="list"></div>
-  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v63 · actualizada el 29-11-2026</span></footer>
+  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v64 · actualizada el 30-11-2026</span></footer>
 </aside>
 <section class="prev">
   <div id="sheets"></div>
@@ -199,9 +205,13 @@ function parseBook(wb){var out=[],skip=0;
       out.push(mk({desc:d,antes:a>0?String(Math.round(a)):"",liq:l>0?String(Math.round(l)):"",pct:p>0?String(Math.round(p)):(l>0?"":st.pct),ean:cE>=0?String(r[cE]).trim():"",
         desde:cI>=0?toDate(r[cI]):null,hasta:cF>=0?toDate(r[cF]):null,origen:"Excel"}))})});
   return {items:out,skip:skip}}
-function handleFiles(files){var pend=files.length,tot=0,dup=0,sk=0,names=[];
+function esBase(wb){return wb.SheetNames.some(function(sn){var rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:"",range:0}).slice(0,30);
+  return rows.some(function(r){var H=r.map(norm);return H.some(function(c){return c.indexOf("precionormal")===0})&&H.some(function(c){return c.indexOf("descuento")===0||c.indexOf("idlocal")===0||c.indexOf("stock")===0})})})}
+function handleFiles(files){var nF=files.length,pend=files.length,tot=0,dup=0,sk=0,names=[];
   [].forEach.call(files,function(f){var rd=new FileReader();rd.onload=function(e){
-    try{var r=parseBook(XLSX.read(new Uint8Array(e.target.result),{type:"array",cellDates:true}));sk+=r.skip;names.push(f.name);
+    try{var wb0=XLSX.read(new Uint8Array(e.target.result),{type:"array",cellDates:true});
+      if(nF===1&&esBase(wb0)){$("msg").textContent="";cargarBase(f);window.scrollTo&&document.querySelector("aside").scrollTo(0,0);return}
+      var r=parseBook(wb0);sk+=r.skip;names.push(f.name);
       r.items.forEach(function(it){var k=norm(it.desc)+"|"+it.antes+"|"+it.liq;if(st.items.some(function(x){return norm(x.desc)+"|"+x.antes+"|"+x.liq===k})){dup++;return}st.items.push(it);tot++})}
     catch(err){names.push(f.name+" (error: "+err.message+")")}
     if(--pend===0){$("msg").textContent=names.join("\n")+"\n→ "+tot+" carteles nuevos"+(dup?", "+dup+" repetidos omitidos":"")+(sk?", "+sk+" filas sin precio":"");save();renderAll()}};
@@ -247,27 +257,34 @@ function renderList(){
       '</details>'+
       '<div class="msg" style="margin:0">'+esc(it.origen)+' · Escribe el % o el precio de liquidación: si pones el precio, manda el precio.</div>'+
     '</div></div>'}).join("")||'<div class="msg">Sin carteles todavía.</div>'}
-function renderAll(){renderList();renderSheets()}
+function renderAll(){renderList();renderSheets();if(window.__liqB)buscar()}
 
 /* ---------- Buscador de la base de liquidación (local N693) ---------- */
 var BASE={"local":"","nombre":"","vig":null,"campana":"","items":[]},KB="liquidacionBase_v2";
 try{var bg=JSON.parse(localStorage.getItem(KB)||"null");if(bg&&bg.items&&bg.items.length)BASE=bg}catch(e){}
 function sinT(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase()}
-var resultados=[];
+var resultados=[],lim=100;
+function enLista(r){return st.items.some(function(x){return (r[2]&&x.ean===r[2])||x.desc===String(r[1]).trim().toUpperCase()})}
+function quitarBase(r){var n=st.items.length;st.items=st.items.filter(function(x){return !((r[2]&&x.ean===r[2])||x.desc===String(r[1]).trim().toUpperCase())});return st.items.length<n}
 function buscar(){var q=sinT($("bz-q").value).trim(),pal=q.split(/\s+/).filter(Boolean);
-  resultados=!pal.length?[]:BASE.items.filter(function(r){var t=sinT(r[1]+" "+r[3]+" "+r[4]+" "+r[2]+" "+r[0]);return pal.every(function(p){return t.indexOf(p)>=0})});
-  var en=st.items.map(function(x){return x.ean||x.desc});
+  resultados=!pal.length?BASE.items.slice():BASE.items.filter(function(r){var t=sinT(r[1]+" "+r[3]+" "+r[4]+" "+r[2]+" "+r[0]);return pal.every(function(p){return t.indexOf(p)>=0})});
   var hoyI=iso(new Date()),venc=BASE.vig&&BASE.vig[1]&&BASE.vig[1]<hoyI;
-  if(!BASE.items.length)$("bz-info").innerHTML='<b style="color:#b26b00">No hay liquidación cargada.</b> Usa <b>Cargar nueva liquidación (Excel)</b>.';
-  else $("bz-info").innerHTML=(venc?'<b style="color:#e1251b">Esta liquidación venció el '+dmy(BASE.vig[1])+'. Carga la nueva.</b><br>':'')+esc(BASE.items.length+" productos en liquidación · "+(BASE.campana||"")+(pal.length?" · "+resultados.length+" encontrados":""));
-  $("bz-res").innerHTML=resultados.slice(0,60).map(function(r,i){var liqv=Math.round(r[5]*(100-r[6])/100),ya=en.indexOf(r[2]||r[1])>=0;
+  if(!BASE.items.length)$("bz-info").innerHTML='<b style="color:#b26b00">No hay liquidación cargada.</b> Usa <b>Cargar liquidación (Excel)</b> o arrástrala abajo.';
+  else $("bz-info").innerHTML=(venc?'<b style="color:#e1251b">Esta liquidación venció el '+dmy(BASE.vig[1])+'. Carga la nueva.</b><br>':'')+esc(BASE.items.length+" productos · "+(BASE.campana||"")+(pal.length?" · "+resultados.length+" encontrados":""))+' · <b>'+st.items.length+' seleccionados</b>';
+  $("bz-res").innerHTML=resultados.slice(0,lim).map(function(r,i){var liqv=Math.round(r[5]*(100-r[6])/100),ya=enLista(r);
     var nom=esc(r[1]);pal.forEach(function(p){if(p.length>1)nom=nom.replace(new RegExp("("+p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","i"),"<mark>$1</mark>")});
-    return '<div class="bz-r"><div><b>'+nom+'</b><small>'+esc(r[3])+' · EAN '+esc(r[2])+' · SAP '+esc(r[0])+' · stock '+r[7]+'</small></div>'+
-      '<div class="pr"><s>$'+money(r[5])+'</s><strong>$'+money(liqv)+'</strong></div><button data-i="'+i+'"'+(ya?' class="ok"':'')+'>'+(ya?'✓':'Agregar')+'</button></div>'}).join("")+(resultados.length>60?'<div class="bz-info" style="padding:6px 9px">Mostrando 60 de '+resultados.length+'. Escribe más para afinar.</div>':'');
-  $("bz-todos").style.display=resultados.length?"":"none"}
+    return '<div class="bz-r'+(ya?' on':'')+'" data-i="'+i+'"><div><b>'+nom+'</b><small>'+esc(r[3])+' · EAN '+esc(r[2])+' · SAP '+esc(r[0])+' · stock '+r[7]+'</small></div>'+
+      '<div class="pr"><s>$'+money(r[5])+'</s><strong>$'+money(liqv)+'</strong></div><button data-i="'+i+'"'+(ya?' class="ok"':'')+'>'+(ya?'✓ Quitar':'Agregar')+'</button></div>'}).join("");
+  $("bz-mas").style.display=resultados.length>lim?"":"none";$("bz-mas").textContent="Mostrar más ("+Math.min(lim,resultados.length)+" de "+resultados.length+")";
+  var nr=resultados.filter(enLista).length;
+  $("bz-todos").textContent=pal.length?"☑ Seleccionar los "+resultados.length:"☑ Seleccionar todo ("+resultados.length+")";
+  $("bz-todos").disabled=!resultados.length||nr===resultados.length;$("bz-ninguno").disabled=!st.items.length;
+  $("bz-imp").textContent=st.items.length?"Imprimir ("+st.items.length+")":"Imprimir";
+  [$("bz-todos"),$("bz-ninguno"),$("bz-imp")].forEach(function(b){b.style.opacity=b.disabled?.45:""});
+  $("bz-imp").disabled=!st.items.length;$("bz-imp").style.opacity=st.items.length?"":.45}
 function agregarBase(r){if(st.items.some(function(x){return (x.ean&&x.ean===r[2])||x.desc===r[1]}))return false;
   st.items.push(mk({desc:r[1],antes:String(r[5]),pct:String(r[6]),ean:r[2],origen:"Base liquidación "+(BASE.local||"")}));return true}
-$("bz-q").addEventListener("input",function(){buscar();var q=this.value.replace(/\D/g,"");if(q.length>=8&&q===this.value.trim())porCodigo(q,false)});
+$("bz-q").addEventListener("input",function(){lim=100;buscar();var q=this.value.replace(/\D/g,"");if(q.length>=8&&q===this.value.trim())porCodigo(q,false)});
 /* código de barras (lector o tecleado): si calza con un EAN o SAP de la base, se agrega solo */
 function porCodigo(q,avisar){var c=q.replace(/^0+/,""),r=BASE.items.filter(function(x){return x[2]&&(x[2]===q||x[2].replace(/^0+/,"")===c)||x[0]===q})[0];
   var bi=$("bz-info");
@@ -279,11 +296,16 @@ function porCodigo(q,avisar){var c=q.replace(/^0+/,""),r=BASE.items.filter(funct
 $("bz-q").addEventListener("keydown",function(e){if(e.key!=="Enter")return;e.preventDefault();var v=this.value.trim();if(!v)return;
   if(/^\d{4,}$/.test(v)){porCodigo(v,true);return}
   if(resultados.length===1){if(agregarBase(resultados[0])){save();renderAll()}this.value="";buscar();$("bz-info").innerHTML='<b style="color:#1f7a3a">✓ Agregado: '+esc(resultados[0]&&resultados[0][1]||"")+'</b>'}});
-$("bz-res").addEventListener("click",function(e){var b=e.target.closest("button[data-i]");if(!b)return;if(agregarBase(resultados[+b.getAttribute("data-i")])){save();renderAll()}buscar()});
-$("bz-todos").onclick=function(){var n=0;resultados.forEach(function(r){if(agregarBase(r))n++});if(n){save();renderAll()}buscar()};
+$("bz-res").addEventListener("click",function(e){var b=e.target.closest(".bz-r[data-i]");if(!b)return;var r=resultados[+b.getAttribute("data-i")];if(!r)return;
+  if(enLista(r))quitarBase(r);else agregarBase(r);save();renderAll();buscar()});
+$("bz-todos").onclick=function(){var n=0;resultados.forEach(function(r){if(agregarBase(r))n++});if(n){save();renderAll()}buscar();
+  $("bz-info").insertAdjacentHTML("afterbegin",'<b style="color:#1f7a3a">✓ '+n+' carteles agregados. </b>')};
+$("bz-ninguno").onclick=function(){if(!st.items.length)return;st.items=[];selId=null;save();renderAll();buscar()};
+$("bz-imp").onclick=function(){if(!st.items.length){alert("Selecciona al menos un producto.");return}$("b-print").click()};
+$("bz-mas").onclick=function(){lim+=200;buscar()};
 $("bz-base").onclick=function(){$("bz-file").click()};
 // actualizar la base con el Excel de la nueva campaña (se filtra el mismo local)
-$("bz-file").onchange=function(){var f=this.files[0];this.value="";if(!f)return;
+function cargarBase(f){if(!f)return;
   $("bz-info").innerHTML='<b>Leyendo '+esc(f.name)+'…</b>';
   var rd=new FileReader();rd.onload=function(e){try{var wb=XLSX.read(new Uint8Array(e.target.result),{type:"array"});var filas=[],nombres={},camp="",tit="";
     wb.SheetNames.forEach(function(sn){var rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:""});
@@ -316,7 +338,8 @@ $("bz-file").onchange=function(){var f=this.files[0];this.value="";if(!f)return;
     st.items=[];selId=null;if(vig){st.des=vig[0];st.has=vig[1];$("o-des").value=st.des;$("o-has").value=st.has}
     save();renderAll();$("bz-loc").textContent=loc;$("bz-q").value="";buscar();
     $("bz-info").innerHTML='<b style="color:#1f7a3a">✓ Liquidación cargada: '+items.length+' productos'+(loc?' del local '+esc(loc):'')+(vig?' · vigencia '+dmy(vig[0])+' al '+dmy(vig[1]):'')+'</b>'}
-    catch(er){$("bz-info").innerHTML='<b style="color:#e1251b">No se pudo leer el archivo: '+esc(er.message)+'</b>'}};rd.readAsArrayBuffer(f)};
+    catch(er){$("bz-info").innerHTML='<b style="color:#e1251b">No se pudo leer el archivo: '+esc(er.message)+'</b>'}};rd.readAsArrayBuffer(f)}
+$("bz-file").onchange=function(){var f=this.files[0];this.value="";cargarBase(f)};
 
 /* ---------- Eventos ---------- */
 $("list").addEventListener("click",function(e){var d=e.target.getAttribute("data-del");
@@ -343,7 +366,7 @@ $("file").onchange=function(){handleFiles(this.files);this.value=""};
 ["dragleave","drop"].forEach(function(ev){$("drop").addEventListener(ev,function(x){x.preventDefault();this.classList.remove("on")})});
 $("drop").addEventListener("drop",function(x){handleFiles(x.dataTransfer.files)});
 function bind(id,k,isNum){var el=$(id);el.value=st[k]==null?"":st[k];el.addEventListener("input",function(){st[k]=isNum?(parseInt(el.value,10)||""):el.value;save();if(k==="des"||k==="has")renderAll();else renderSheets()})}
-load();if(!st.des&&!st.has&&BASE.vig){st.des=BASE.vig[0];st.has=BASE.vig[1]}
+window.__liqB=1;load();if(!st.des&&!st.has&&BASE.vig){st.des=BASE.vig[0];st.has=BASE.vig[1]}
 $("bz-loc").textContent=BASE.local||"";bind("o-des","des");bind("o-has","has");bind("o-pct","pct",1);bind("o-cu","cu");bind("o-leg","leg");
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(renderSheets);renderAll();buscar();setTimeout(function(){$("bz-q").focus()},300);
 })();
