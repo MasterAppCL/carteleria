@@ -1021,8 +1021,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
   var state = {
     global: {
-      desde: "2026-09-22",
-      hasta: "2026-09-28",
+      desde: (function(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)})(),
+      hasta: (function(){var d=new Date(Date.now()+6*864e5);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)})(),
       legal: "MAXIMO 10 PROMOCIONES POR PERSONAS. NO ACUMULABLE CON OTRAS PROMOCIONES"
     },
     productos: []
@@ -1914,7 +1914,7 @@ function pnrPPUM(nombre,precio,forzar){
 </script>
 
 <datalist id="tipos-promo"><option value="CICLO"><option value="CATÁLOGO"><option value="BAJA DE PRECIO"><option value="OFERTA INTERNA"></datalist>
-<footer class="pnr-cred" style="text-align:center;font-size:12px;color:#8a857c;padding:18px 0 24px">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v66 · actualizada el 02-12-2026</span></footer>
+<footer class="pnr-cred" style="text-align:center;font-size:12px;color:#8a857c;padding:18px 0 24px">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v75 · actualizada el 05-12-2026</span></footer>
 <style>@media print{.pnr-cred{display:none!important}}</style>
 <style id="pnr-std">
 .pnr-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 18px;background:#e1251b;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.12)}
@@ -1944,7 +1944,7 @@ function pnrPPUM(nombre,precio,forzar){
 </style>
 <script id="pnr-std-js">
 (function(){
-var C={"title": "Bajas de precio", "sub": "Carga automática · Excel del día o catálogo · 4 por hoja", "cnt": ".count-pill", "hide": [".topbar"], "btns": [["#btn-agregar", "+ Nuevo cartel"], ["#btn-vaciar", "Vaciar"], ["#btn-exportar", "Imprimir / PDF", 1]]};
+var C={"title": "Bajas de precio", "sub": "Archivo de precios de SAR o cartel manual · 4 por hoja", "cnt": ".count-pill", "hide": [".topbar"], "btns": [["#btn-agregar", "+ Nuevo cartel"], ["#btn-vaciar", "Vaciar"], ["#btn-exportar", "Imprimir / PDF", 1]]};
 var bar=document.createElement("div");bar.className="pnr-bar";
 bar.innerHTML='<a class="pnr-btn pnr-home" href="index.html">\u2190 Inicio</a><div class="pnr-t"><b></b><small></small></div><div class="pnr-sp"></div><span class="pnr-cnt"></span><div class="pnr-act"></div>';
 bar.querySelector(".pnr-t b").textContent=C.title;bar.querySelector(".pnr-t small").textContent=C.sub;
@@ -2004,7 +2004,7 @@ if(vb&&!document.querySelector(".pnr-vaciar")){var lv=document.createElement("bu
 </script>
 
 
-<style id="pnr-bajas">.pnr-cta{display:none!important}</style>
+
 <style id="pnr-compacto2">
 .app>.workspace>div:first-child .panel{padding-bottom:10px!important}
 .app>.workspace>div:first-child .panel+.panel{padding-top:10px!important}

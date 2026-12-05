@@ -141,7 +141,7 @@ footer.cred{font-size:11px;color:var(--muted);text-align:center;padding:14px 0 4
 
   <h2>Carteles <span id="cnt2"></span></h2>
   <div id="list"></div>
-  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v63 · actualizada el 29-11-2026</span></footer>
+  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v75 · actualizada el 05-12-2026</span></footer>
 </aside>
 <section class="prev">
   <div id="sheets"></div>
@@ -331,7 +331,7 @@ function precioHTML(it,v,big){var n=Math.max(1,parseInt(it.n,10)||1),P=num(v);if
 function hojaDesc(it){
   return '<div class="hoja'+(it.alc?' alc':'')+'"><div class="lz">'+(it.alc?banda():'')+
     '<div class="z desc"><div>'+esc(it.desc).replace(/\n/g,"<br>")+'</div></div>'+
-    '<div class="z legal"><div>'+esc(vigencia(it))+' Máximo '+esc(st.max||15)+' promociones por persona.</div><div>Se excluyen compras con factura. No acumulable con otras promociones.</div></div>'+
+    '<div class="z legal"><div>'+esc(vigencia(it))+' Máximo '+esc(st.max||15)+' promociones por persona.</div><div>No acumulable con otras promociones.</div></div>'+
   '</div></div>'}
 function hojaPrecio(it){
   var n=Math.max(1,parseInt(it.n,10)||1),ref=num(it.ref),P=num(it.precio),T=num(it.tc),mejor=T>0?T:P;

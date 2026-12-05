@@ -116,7 +116,7 @@ footer.cred{font-size:11px;color:var(--muted);text-align:center;padding:14px 0 4
   <h2>Carteles <span id="cnt2"></span></h2>
   <div class="row"><button id="b-clear" style="flex:1">Limpiar todo</button></div>
   <div id="list"></div>
-  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v63 · actualizada el 29-11-2026</span></footer>
+  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v75 · actualizada el 05-12-2026</span></footer>
 </aside>
 <section class="prev">
   <div id="sheets"></div>
@@ -398,7 +398,7 @@ function hojaHTML(it){
     '<div class="z z-precio" style="font-size:200pt">'+precioHTML(it)+'</div>'+
     '<div class="z z-ppum">'+ppumHTML(it.ppum)+'</div>'+
     '<div class="z z-desc" style="font-size:62pt"><div>'+esc(it.desc).replace(/\n/g,"<br>")+'</div></div>'+
-    '<div class="z z-legal">'+(v?'<div>'+esc(v)+'</div>':'')+'<div>Máximo '+esc(mx)+' promociones por persona.</div><div>Se excluyen compras con factura. No acumulable con otras promociones.</div></div>'+
+    '<div class="z z-legal">'+(v?'<div>'+esc(v)+'</div>':'')+'<div>Máximo '+esc(mx)+' promociones por persona.</div><div>No acumulable con otras promociones.</div></div>'+
   '</div>'}
 function fit(root){
   root.querySelectorAll(".z-precio").forEach(function(z){var s=200;z.style.fontSize=s+"pt";
