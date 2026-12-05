@@ -68,6 +68,8 @@ textarea{resize:vertical}
 .c .precio .sig{font-size:calc(var(--k)*var(--fs)*.45);align-self:center;line-height:1;margin-right:.08em}
 .c .precio .cmb{font-size:calc(var(--k)*var(--fs)*.55);margin-top:calc(var(--k)*var(--fs)*.22);margin-right:.25em}
 .c .precio .suf{font-size:calc(var(--k)*var(--fs)*.2);align-self:flex-end;margin-left:.3em;margin-bottom:.1em;font-weight:700}
+.c .antes>.in{white-space:nowrap;font-weight:700;font-size:calc(var(--k)*var(--fs));line-height:1}
+.c .antes s{text-decoration-thickness:.09em}
 .c .ppum>.in{display:flex;align-items:center;white-space:nowrap;color:#595959;font-weight:900}
 .c .ppum .lbl{font-weight:400;font-size:calc(var(--k)*var(--fs)*.35);line-height:1.05;text-align:center;white-space:normal;width:calc(var(--k)*var(--fs)*2.1);margin-right:.2em}
 .c .ppum .sig{font-size:calc(var(--k)*var(--fs)*.64);line-height:1;align-self:center;margin-right:.1em}
@@ -150,7 +152,7 @@ textarea{resize:vertical}
       <div class="pv" id="pv"></div>
     </div>
   </div>
-  <div class="creditos">Proyecto realizado por <b>PNR - Patricio Navarro Reyes</b> · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v75 · actualizada el 05-12-2026</span></div>
+  <div class="creditos">Proyecto realizado por <b>PNR - Patricio Navarro Reyes</b> · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v78 · actualizada el 05-12-2026</span></div>
 </div>
 <div id="print"></div>
 <div id="toast"></div>
@@ -191,7 +193,7 @@ var uid = 0, abierto = null;
 function nid(){ uid++; return "a" + Date.now().toString(36) + uid; }
 function nuevo(v){
   return Object.assign({ id:nid(), sel:false, nombre:"", sap:"", seccion:"", tipo:"PRECIO", precio:"", combo:"",
-    tc:false, precioOtros:"", alcohol:false, cuarto:false, um:"UN", ppumManual:"", unidadManual:"", verPPUM:true, copias:1 }, v || {});
+    tc:false, precioOtros:"", conAntes:false, precioAntes:"", alcohol:false, cuarto:false, um:"UN", ppumManual:"", unidadManual:"", verPPUM:true, copias:1 }, v || {});
 }
 
 // ---------- helpers ----------
@@ -330,6 +332,8 @@ function ppumDe(p, precio){
 // ---------- cartel ----------
 var LAY = {
   n:   { desc:[0.45,5.15,65], precio:[5.55,8.35,220], ppum:[14.05,2.75,75], legal:[16.95,1.95,15] },
+  nb:  { desc:[0.45,3.95,62], antes:[4.75,1.6,58], precio:[6.45,7.5,205], ppum:[14.05,2.75,75], legal:[16.95,1.95,15] },
+  nab: { banda:[0.35,3.75], desc:[4.25,3.3,56], antes:[7.6,1.35,46], precio:[9.0,5.0,170], ppum:[14.05,2.75,75], legal:[16.95,1.95,15] },
   na:  { banda:[0.35,3.75], desc:[4.25,4.3,60], precio:[8.6,5.4,180], ppum:[14.05,2.75,75], legal:[16.95,1.95,15] },
   tc:  { desc:[0.3,4.85,65], f1:[5.3,4.15,120], p1:[9.45,1.45,50], f2:[11.0,4.15,120], p2:[15.15,1.45,50], legal:[17.05,1.85,13] },
   tca: { banda:[0.35,3.75], f1:[4.25,4.0,120], p1:[8.25,1.35,50], f2:[9.65,4.0,120], p2:[13.65,1.35,50], desc:[15.05,2.95,55], legal:[18.05,0.95,11] }
@@ -368,9 +372,11 @@ function cartelHTML(p){
     if (conPPUM) h += zona("ppum", L.p2, ppumHTML(ppumDe(p, p.precioOtros)));
     if (p.alcohol) h += zona("desc", L.desc, descHTML(p));
   } else {
-    L = LAY[p.alcohol ? "na" : "n"];
+    var ant = p.conAntes && Number(p.precioAntes) > 0 && (p.tipo === "PRECIO" || p.tipo === "PACK");
+    L = LAY[p.alcohol ? (ant ? "nab" : "na") : (ant ? "nb" : "n")];
     if (L.banda) h += bandaHTML(L.banda);
     h += zona("desc", L.desc, descHTML(p));
+    if (ant) h += zona("antes", L.antes, 'ANTES <s>$' + fmt(p.precioAntes) + '</s>');
     h += zona("precio", L.precio, precioHTML(p));
     if (conPPUM) h += zona("ppum", L.ppum, ppumHTML(manual(p, ppumDe(p, p.precio))));
   }
@@ -441,7 +447,7 @@ function renderLista(){
   el.innerHTML = vis.slice(0, MAX).map(itemHTML).join("") + (vis.length > MAX ? '<div class="muted">Mostrando ' + MAX + ' de ' + vis.length + '. Afina la búsqueda.</div>' : "");
 }
 function itemHTML(p){
-  var tags = (p.tc ? '<span class="tag">TC</span>' : "") + (p.alcohol ? '<span class="tag">ALC</span>' : "") + (p.cuarto ? '<span class="tag">1/4</span>' : "");
+  var tags = (p.tc ? '<span class="tag">TC</span>' : "") + (p.conAntes && Number(p.precioAntes) > 0 && !p.tc ? '<span class="tag">ANTES</span>' : "") + (p.alcohol ? '<span class="tag">ALC</span>' : "") + (p.cuarto ? '<span class="tag">1/4</span>' : "");
   var h = '<div class="item' + (p.sel ? " sel" : "") + '" data-id="' + p.id + '"><div class="item-h"><input type="checkbox" data-act="sel"' + (p.sel ? " checked" : "") + '>' +
     '<div class="nm">' + esc(p.nombre.replace(/\n/g," ") || "(sin nombre)") + tags + (p.sap ? '<div class="muted">SAP ' + esc(p.sap) + '</div>' : "") + '</div><div class="pr">' + esc(precioCorto(p)) + '</div></div>';
   if (abierto === p.id) h += editorHTML(p);
@@ -457,6 +463,7 @@ function editorHTML(p){
     '<label>Tipo de oferta<select data-f="tipo">' + opt("PRECIO",p.tipo,"Precio") + opt("PACK",p.tipo,"Pack (2X $)") + opt("NXM",p.tipo,"N x M (3X2)") + opt("DESCTO",p.tipo,"% Descuento") + '</select></label>' +
     (combo ? '<label class="full">' + (p.tipo === "NXM" ? "Combinación (ej. 3X2)" : "Cantidad del pack (ej. 2)") + '<input type="text" data-f="combo" value="' + esc(p.combo) + '"></label>' : '') +
     '<div class="pc-op" style="grid-column:1/-1"><label><input type="checkbox" data-f="tc"' + (p.tc ? " checked" : "") + '> Precio tarjeta Cencosud</label><input type="number" data-f="precioOtros" placeholder="$ otros medios" value="' + esc(p.tc ? p.precioOtros : "") + '"' + (p.tc ? '' : ' disabled') + '></div>' +
+    '<div class="pc-op" style="grid-column:1/-1"><label><input type="checkbox" data-f="conAntes"' + (p.conAntes && !p.tc ? " checked" : "") + (p.tc ? " disabled" : "") + '> Precio antes (tachado)' + (p.tc ? ' <small>(no aplica con tarjeta)</small>' : '') + '</label><input type="number" data-f="precioAntes" placeholder="$ antes" value="' + esc(p.conAntes && !p.tc ? p.precioAntes : "") + '"' + (p.conAntes && !p.tc ? '' : ' disabled') + '></div>' +
     '<label class="chk"><input type="checkbox" data-f="alcohol"' + (p.alcohol ? " checked" : "") + '> Advertencia alcohol</label>' +
     '<label class="chk"><input type="checkbox" data-f="cuarto"' + (p.cuarto ? " checked" : "") + '> Precio por 1/4 kg</label>' +
     '<details class="pc-mas" style="grid-column:1/-1"' + (p._mas ? ' open' : '') + '><summary>' + resumenMas(p) + '</summary><div class="pc-g3">' +
@@ -481,6 +488,7 @@ function onField(e, full){
   var it = e.target.closest(".item"), p = prod(it.dataset.id); if (!p) return;
   p[f] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
   if (f === "tc" && !p.tc) p.precioOtros = "";
+  if (f === "tc" && p.tc) p.conAntes = false;
   if (f === "nombre" && !p._alcoholManual) p.alcohol = esAlcohol(p.nombre, p.seccion);
   if (f === "alcohol") p._alcoholManual = true;
   guardar();
@@ -1369,5 +1377,6 @@ setInterval(tick,PASO*1000);
 window.pnrSesionLeer=leer;
 })();
 </script>
+<style id="pnr-gris">/* PPUM y precio antes en gris para diferenciarlos del precio oferta */.c .ppum>.in{color:#808080!important}.c .antes>.in{color:#808080!important}</style>
 </body>
 </html>
