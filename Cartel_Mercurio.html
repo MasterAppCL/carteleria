@@ -98,8 +98,11 @@ textarea{resize:vertical}
 .l6-marca{background:#fff;color:#e1251b;font-weight:900;font-size:15px;padding:3px 12px;border-radius:999px;letter-spacing:-.01em}
 .l6-of{font-weight:900;font-size:26px;letter-spacing:-.01em;color:#ffe600}
 .l6-bot{background:#e1251b;color:#fff;text-align:center;font:700 12px/1 "RobotoP",Roboto,Arial,sans-serif;padding:9px 0}
-.l6-prev{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:14px 16px;row-gap:12px;background:#ffe600}
-.l6-prev .cel{box-shadow:inset 0 0 0 .5px rgba(42,63,143,.35)}
+.l6-prev{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:10px;background:#ffe600}
+.l6-prev .cel{box-shadow:none}
+.l6-prev .cel:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6}
+.l6-prev .cel:nth-child(3n+2):after,.l6-prev .cel:nth-child(3n+3):after{border-left:1px dashed rgba(0,0,0,.22)}
+.l6-prev .cel.r2:after{border-top:1px dashed rgba(0,0,0,.22)}
 .l6-prev .cel.r1:nth-child(1),.l6-prev .cel.r2:nth-child(4){border-radius:6px 0 0 6px}
 .l6-prev .cel.r1:nth-child(3),.l6-prev .cel.r2:nth-child(6){border-radius:0 6px 6px 0}
 .l6-prev .cel{overflow:hidden;position:relative;background:#fff}
@@ -154,7 +157,7 @@ textarea{resize:vertical}
       <div class="pv" id="pv"></div>
     </div>
   </div>
-  <div class="creditos">Proyecto realizado por <b>PNR - Patricio Navarro Reyes</b> · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v83 · actualizada el 05-12-2026</span></div>
+  <div class="creditos">Proyecto realizado por <b>PNR - Patricio Navarro Reyes</b> · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v84 · actualizada el 05-12-2026</span></div>
 </div>
 <div id="print"></div>
 <div id="toast"></div>
@@ -791,7 +794,7 @@ function render(){
   if (!sel.length){ pv.innerHTML = '<div class="empty">Marca un cartel de la lista para verlo.</div>'; return; }
   pv.innerHTML = sel.map(function(p){
     var hs = hojas(p, true).map(function(h){ return h.replace(/<div class="mg"[^>]*><\/div>/g, ""); });
-    return '<div class="l6-cap">' + esc((p.nombre || "(sin descripción)").replace(/\n/g," ")) + ' · 6 hojas' + (Number(p.copias) > 1 ? ' × ' + p.copias : '') + '</div><div class="l6-board"><div class="l6-top"><span class="l6-marca">Santa Isabel</span><span class="l6-of">Ofertas</span></div><div class="l6-prev">' + hs.map(function(h, i){ return '<div class="cel' + (i < 3 ? ' r1' : ' r2') + '">' + h + '</div>'; }).join("") + '</div><div class="l6-bot">santaisabel.cl</div></div>';
+    return '<div class="l6-cap">' + esc((p.nombre || "(sin descripción)").replace(/\n/g," ")) + ' · 6 hojas' + (Number(p.copias) > 1 ? ' × ' + p.copias : '') + '</div><div class="l6-board"><div class="l6-prev">' + hs.map(function(h, i){ return '<div class="cel' + (i < 3 ? ' r1' : ' r2') + '">' + h + '</div>'; }).join("") + '</div></div>';
   }).join("");
   escalar();
   var pg = document.getElementById("pg-size"); if (!pg){ pg = document.createElement("style"); pg.id = "pg-size"; document.head.appendChild(pg); }
