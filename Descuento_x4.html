@@ -67,13 +67,13 @@ textarea{resize:vertical}
 .dq .pct .col{display:flex;flex-direction:column;align-self:center;margin-left:3pt}
 .dq .pct .s{font-size:60pt;line-height:.9}
 .dq .pct .d{font-size:21pt;line-height:1;letter-spacing:.02em}
-.dq .precios{left:12pt;right:12pt;top:262pt;height:74pt;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3pt}
+.dq .precios{left:8pt;right:8pt;top:254pt;height:92pt;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3pt}
 .dq .antes{font-size:13pt;font-weight:400;color:#222}
 .dq .antes s{font-weight:700;text-decoration-thickness:1.6pt}
 .dq .ahora{display:flex;align-items:center;font-weight:900;line-height:1}
-.dq .ahora .lb{font-size:13pt;font-weight:700;margin-right:6pt;align-self:center}
-.dq .ahora .sg{font-size:22pt;margin-right:1pt;align-self:center}
-.dq .ahora .v{font-size:40pt;letter-spacing:-.01em}
+.dq .ahora .lb{font-size:16pt;font-weight:900;margin-right:6pt;align-self:center}
+.dq .ahora .sg{font-size:calc(var(--av,62pt)*.5);margin-right:1pt;align-self:flex-start;margin-top:.12em}
+.dq .ahora .v{font-size:var(--av,62pt);letter-spacing:-.02em;line-height:.9}
 .dq .cod{left:16pt;top:346pt;font-size:7pt;white-space:nowrap}
 .dq .cod span{color:#555}
 .dq .vig{left:12pt;width:273.6pt;top:358pt;text-align:center;font-size:7.6pt;line-height:9.8pt}
@@ -156,7 +156,7 @@ textarea{resize:vertical}
       <div class="pv" id="pv"></div>
     </div>
   </div>
-  <div class="creditos">Proyecto realizado por <b>PNR - Patricio Navarro Reyes</b> · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v78 · actualizada el 05-12-2026</span></div>
+  <div class="creditos">Proyecto realizado por <b>PNR - Patricio Navarro Reyes</b> · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v85 · actualizada el 08-12-2026</span></div>
 </div>
 <div id="print"></div>
 <div id="toast"></div>
@@ -638,7 +638,7 @@ function cartelHTML(p){
   if (state.precios && (antes !== "" || ahora !== "")){
     h += '<div class="ab precios">' +
       (antes !== "" ? '<div class="antes">PRECIO NORMAL <s>$' + fmt(antes) + '</s></div>' : '') +
-      (ahora !== "" ? '<div class="ahora"><span class="lb">AHORA</span><span class="sg">$</span><span class="v">' + fmt(ahora) + '</span></div>' : '') +
+      (ahora !== "" ? '<div class="ahora" style="--av:' + ({4:66,5:66,6:62,7:54,8:47}[fmt(ahora).length] || 42) + 'pt"><span class="lb">AHORA</span><span class="sg">$</span><span class="v">' + fmt(ahora) + '</span></div>' : '') +
     '</div>';
   }
   if (p.cod) h += '<div class="ab cod"><b>COD:</b> ' + esc(p.cod) + (p.nCod > 1 ? ' <span>(+' + (p.nCod - 1) + ' tallas/colores)</span>' : '') + '</div>';
