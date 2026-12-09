@@ -86,6 +86,10 @@ footer.cred{font-size:11px;color:var(--muted);text-align:center;padding:14px 0 4
 .pr{font-weight:700}
 .pr .sg{font-size:.6em;align-self:center;margin-right:.02em}
 .pr .cx{margin-right:.04em}
+.pr .pcol{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;align-self:center;line-height:.85;margin-left:.04em}
+.pr .pcol .ps{font-size:.52em}
+.pr .pcol .pd{font-size:.17em;letter-spacing:0;margin-top:.06em}
+.pr .nxm{letter-spacing:-.02em}
 .pp{color:var(--gray)}
 .pp .v{font-size:50pt;margin-right:.25em}
 .pp .l{font-size:35pt}
@@ -141,7 +145,7 @@ footer.cred{font-size:11px;color:var(--muted);text-align:center;padding:14px 0 4
 
   <h2>Carteles <span id="cnt2"></span></h2>
   <div id="list"></div>
-  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v78 · actualizada el 05-12-2026</span></footer>
+  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v88 · actualizada el 09-12-2026</span></footer>
 </aside>
 <section class="prev">
   <div id="sheets"></div>
@@ -303,7 +307,8 @@ function parseBook(wb){var out=[],skip=0;
     if(h>=0){var m2=colMap(rows[h]);
       rows.slice(h+1).forEach(function(r){var desc=pick(r,m2,["Nombre generico promocion","Nombre generico","Descripcion","Nombre"]),tmp=num(pick(r,m2,["TMP"]));
         if(!desc||!(tmp>0))return;var tipo=String(pick(r,m2,["Tipo promo"])).toUpperCase();
-        if(/DESC|%/.test(tipo)||tmp<1){skip++;return}
+        if(/DESC|%/.test(tipo)||tmp<1){var dc=mk({desc:pick(r,m2,["Descripcion"])||desc,ref:"",desde:toDate(pick(r,m2,["Fecha inicio"])),hasta:toDate(pick(r,m2,["Fecha termino","Fecha final","Fecha fin"])),origen:"Catálogo"});
+          dc.tipo="DCTO";dc.pct=String(Math.round(tmp<1?tmp*100:tmp));var pn0=num(pick(r,m2,["Precio normal"]));if(pn0>0)dc.ref=String(Math.round(pn0));out.push(dc);return}
         var comb=String(pick(r,m2,["Combinacion"])).toUpperCase().replace(/\s/g,""),mm=comb.match(/^(\d+)X/),n=mm?+mm[1]:1;
         var tc=num(pick(r,m2,["TC"])),pn=num(pick(r,m2,["Precio normal"]));
         out.push(mk({desc:desc,n:n,precio:String(Math.round(tmp)),tc:tc>0?String(Math.round(tc)):"",ref:pn>0?String(Math.round(pn)):"",
@@ -314,7 +319,7 @@ function handleFiles(files){var pend=files.length,tot=0,dup=0,sk=0,names=[];
     try{var r=parseBook(XLSX.read(new Uint8Array(e.target.result),{type:"array",cellDates:true}));sk+=r.skip;names.push(f.name);
       r.items.forEach(function(it){var k=norm(it.desc)+"|"+it.precio+"|"+it.tc;if(st.items.some(function(x){return norm(x.desc)+"|"+x.precio+"|"+x.tc===k})){dup++;return}st.items.push(it);tot++})}
     catch(err){names.push(f.name+" (error: "+err.message+")")}
-    if(--pend===0){$("msg").textContent=names.join("\n")+"\n→ "+tot+" carteles nuevos"+(dup?", "+dup+" repetidos omitidos":"")+(sk?", "+sk+" filas fuera (rechazadas o descuento %)":"");save();renderAll()}};
+    if(--pend===0){$("msg").textContent=names.join("\n")+"\n→ "+tot+" carteles nuevos"+(dup?", "+dup+" repetidos omitidos":"")+(sk?", "+sk+" filas fuera (rechazadas)":"");save();renderAll()}};
     rd.readAsArrayBuffer(f)})}
 
 /* ---------- Leyenda ---------- */
@@ -333,7 +338,32 @@ function hojaDesc(it){
     '<div class="z desc"><div>'+esc(it.desc).replace(/\n/g,"<br>")+'</div></div>'+
     '<div class="z legal"><div>'+esc(vigencia(it))+' Máximo '+esc(st.max||15)+' promociones por persona.</div><div>No acumulable con otras promociones.</div></div>'+
   '</div></div>'}
+function pctN(v){var n=num(v);return n>0&&n<100?Math.round(n):""}
+function pctHTML(v){var q=pctN(v);return q?'<span>'+q+'</span><span class="pcol"><span class="ps">%</span><span class="pd">DCTO.</span></span>':""}
+function ppConDcto(it,pct){var R=num(it.ref),q=pctN(pct);if(!(R>0)||!q)return {a:"",pp:""};var a=Math.round(R*(100-q)/100);return {a:a,pp:ppumVal(Object.assign({},it,{n:1}),a)}}
 function hojaPrecio(it){
+  if(it.tipo==="NXM"||it.tipo==="DCTO"){
+    var h2='<div class="hoja'+(it.alc?' alc':'')+'"><div class="lz">'+(it.alc?banda()+'<div class="cont">':'');
+    if(it.tipo==="NXM"){
+      var cb=String(it.comb||"3X2").toUpperCase().replace(/\s/g,"");
+      h2+=z("pr nxm",0,40,275.2,110,'<span>'+esc(cb)+'</span>',"font-size:260pt");
+      var R0=num(it.ref);if(R0>0)h2+=z("ref",0,22.8,275.2,15,'PRECIO NORMAL: $'+money(R0));
+    }else if(it.tieneTC){
+      var t1=ppConDcto(it,it.pctTc),t2=ppConDcto(it,it.pct);
+      if(num(it.ref)>0)h2+=z("tcref",18,20.4,102.9,22.8,'PRECIO NORMAL: $'+money(num(it.ref)));
+      h2+='<img class="logo" src="'+LOGO+'" alt="">';
+      h2+=z("pr",51.9,31.9,223.3,72.5,pctHTML(it.pctTc),"font-size:170pt");
+      h2+=z("tcpp",0,86.8,243.6,28.2,t1.pp?'$'+t1.pp+' PRECIO X '+it.u:"");
+      h2+=z("otro",12,124.1,37.6,26.1,'Con otro<br>medio<br>de pago');
+      h2+=z("pr",51.9,99.4,223.3,72.5,pctHTML(it.pct),"font-size:170pt");
+      h2+=z("tcpp",0,154.3,243.6,28.2,t2.pp?'$'+t2.pp+' PRECIO X '+it.u:"");
+    }else{
+      var d1=ppConDcto(it,it.pct),R1=num(it.ref),top2=R1>0?60:52;
+      if(R1>0)h2+=z("ref",0,22.8,275.2,15,'PRECIO NORMAL: $'+money(R1));
+      h2+=z("pr",0,top2-4,275.2,87,pctHTML(it.pct),"font-size:240pt");
+      h2+=z("pp",0,top2+80,275.2,23.9,d1.pp?'<span class="v">$ '+d1.pp+'</span><span class="l">PRECIO X '+esc(it.u)+'</span>':"");
+    }
+    return h2+(it.alc?'</div>':'')+'</div></div>'}
   var n=Math.max(1,parseInt(it.n,10)||1),ref=num(it.ref),P=num(it.precio),T=num(it.tc),mejor=T>0?T:P;
   var aho=ref>0&&mejor>0?ref*n-mejor:0,h='<div class="hoja'+(it.alc?' alc':'')+'"><div class="lz">'+(it.alc?banda()+'<div class="cont">':'');
   if(T>0){
@@ -364,18 +394,24 @@ function renderSheets(){var h="",n=0;
     for(var i=0;i<c;i++){h+='<div class="grp"><div class="tag">'+esc(it.desc)+(c>1?' · copia '+(i+1):'')+' — hoja izquierda (descripción) y derecha (precio)</div><div class="par" data-id="'+it.id+'"><div class="wrap">'+hojaDesc(it)+'</div><div class="wrap">'+hojaPrecio(it)+'</div></div></div>';n+=2}});
   $("sheets").innerHTML=h;$("empty").style.display=st.items.length?"none":"block";
   $("cnt").textContent=st.items.length?(st.items.length+" carteles · "+n+" hojas"):"";$("cnt2").textContent=st.items.length?"("+st.items.length+")":"";fit($("sheets"))}
-function etiqueta(it){var n=Math.max(1,parseInt(it.n,10)||1),P=num(it.precio),T=num(it.tc);
+function etiqueta(it){if(it.tipo==="NXM")return String(it.comb||"3X2").toUpperCase();
+  if(it.tipo==="DCTO")return (it.tieneTC?(pctN(it.pctTc)||"–")+"% TC · ":"")+(pctN(it.pct)||"–")+"% DCTO";
+  var n=Math.max(1,parseInt(it.n,10)||1),P=num(it.precio),T=num(it.tc);
   return (n>1?n+"x ":"")+(T>0?"$"+money(T)+" TC":(P>0?"$"+money(P):""))}
 function renderList(){
   $("list").innerHTML=st.items.map(function(it){
     return '<div class="item'+(it.id===selId?" sel":"")+'" data-id="'+it.id+'"><div class="top"><span class="t">'+esc(it.desc)+(it.alc?' <span class="alctag">ALC</span>':'')+'</span><span class="p">'+esc(etiqueta(it))+'</span><button class="x" data-del="'+it.id+'" title="Quitar">✕</button></div>'+
     '<div class="ed">'+
       '<div class="f"><label>Descripción (Enter = salto de línea)</label><textarea rows="2" data-k="desc">'+esc(it.desc)+'</textarea></div>'+
+      '<div class="f"><label>Tipo de oferta</label><select data-sel="tipo"><option value="P"'+(!it.tipo||it.tipo==="P"?' selected':'')+'>Precio (o combo 2x$)</option><option value="NXM"'+(it.tipo==="NXM"?' selected':'')+'>N x M (3x2, 2x1…)</option><option value="DCTO"'+(it.tipo==="DCTO"?' selected':'')+'>Descuento %</option></select></div>'+
+      (it.tipo==="NXM"?'<div class="g2"><div class="f"><label>Combinación</label><input data-k="comb" value="'+esc(it.comb||"")+'" placeholder="3X2"></div><div class="f"><label>Precio normal $ <small>(opcional)</small></label><input data-k="ref" inputmode="numeric" value="'+esc(it.ref)+'"></div></div>':
+       it.tipo==="DCTO"?'<div class="g2">'+(it.tieneTC?'<div class="f"><label>% con tarjeta</label><input data-k="pctTc" inputmode="numeric" value="'+esc(it.pctTc||"")+'" placeholder="30"></div><div class="f"><label>% otros medios</label><input data-k="pct" inputmode="numeric" value="'+esc(it.pct||"")+'" placeholder="20"></div>':'<div class="f"><label>% de descuento</label><input data-k="pct" inputmode="numeric" value="'+esc(it.pct||"")+'" placeholder="30"></div>')+'<div class="f"><label>Precio normal $ <small>(para el PPUM)</small></label><input data-k="ref" inputmode="numeric" value="'+esc(it.ref)+'"></div></div>'+
+         '<label class="chk"><input type="checkbox" data-chk="tc"'+(it.tieneTC?' checked':'')+'> Descuento con tarjeta Cencosud (con logo)</label>':
       '<div class="g2"><div class="f"><label>Oferta $</label><input data-k="precio" inputmode="numeric" value="'+esc(it.precio)+'"></div>'+
         '<div class="f"><label>Combo (2 = 2x$)</label><input type="number" min="1" data-k="n" value="'+esc(it.n)+'"></div></div>'+
       (function(){var tc=it.tieneTC!==undefined?it.tieneTC:num(it.tc)>0,rf=it.tieneRef!==undefined?it.tieneRef:num(it.ref)>0;
         return '<div class="pc-op"><label class="chk"><input type="checkbox" data-chk="tc"'+(tc?' checked':'')+'> Precio tarjeta Cencosud</label><input data-k="tc" inputmode="numeric" placeholder="$" value="'+esc(tc?it.tc:"")+'"'+(tc?'':' disabled')+'></div>'+
-          '<div class="pc-op"><label class="chk"><input type="checkbox" data-chk="ref"'+(rf?' checked':'')+'> Precio ref. (calcula el ahorro)</label><input data-k="ref" inputmode="numeric" placeholder="$" value="'+esc(rf?it.ref:"")+'"'+(rf?'':' disabled')+'></div>'})()+
+          '<div class="pc-op"><label class="chk"><input type="checkbox" data-chk="ref"'+(rf?' checked':'')+'> Precio ref. (calcula el ahorro)</label><input data-k="ref" inputmode="numeric" placeholder="$" value="'+esc(rf?it.ref:"")+'"'+(rf?'':' disabled')+'></div>'})())+
       '<label class="chk"><input type="checkbox" data-chk="alc"'+(it.alc?' checked':'')+'> Advertencia alcohol (arriba de las dos hojas)</label>'+
       '<details class="pc-mas"'+(it._mas?' open':'')+'><summary>Más opciones · PPUM '+(ppumVal(it,num(it.tc)>0?it.tc:it.precio)?'X '+esc(it.u)+' $'+ppumVal(it,num(it.tc)>0?it.tc:it.precio):'automático')+' · copias '+esc(it.cop||st.cop||1)+'</summary>'+
         '<div class="g3"><div class="f"><label>Desde'+(it.desde?'':' <small>(general)</small>')+'</label><input type="date" data-k="desde" value="'+esc(it.desde||st.des)+'"'+(it.desde?'':' style="color:#8a857c"')+'></div>'+
@@ -398,8 +434,10 @@ $("list").addEventListener("input",function(e){var k=e.target.getAttribute("data
   var sm=box.querySelector(".pc-mas summary");if(sm){var pv=ppumVal(it,num(it.tc)>0?it.tc:it.precio);sm.textContent="Más opciones · PPUM "+(pv?"X "+it.u+" $"+pv:"automático")+" · copias "+(it.cop||st.cop||1)}
   box.querySelector(".top .t").innerHTML=esc(it.desc)+(it.alc?' <span class="alctag">ALC</span>':'');box.querySelector(".top .p").textContent=etiqueta(it);save();renderSheets()});
 $("list").addEventListener("change",function(e){var c=e.target.getAttribute("data-chk");if(!c)return;var box=e.target.closest(".item"),it=st.items.find(function(x){return x.id===box.getAttribute("data-id")});
-  if(c==="alc"){it.alc=e.target.checked;it.alcManual=true}else if(c==="tc"){it.tieneTC=e.target.checked;if(!it.tieneTC)it.tc=""}else{it.tieneRef=e.target.checked;if(!it.tieneRef)it.ref=""}
+  if(c==="alc"){it.alc=e.target.checked;it.alcManual=true}else if(c==="tc"){it.tieneTC=e.target.checked;if(!it.tieneTC&&it.tipo!=="DCTO")it.tc=""}else{it.tieneRef=e.target.checked;if(!it.tieneRef)it.ref=""}
   save();renderAll();var inp=document.querySelector('.item[data-id="'+it.id+'"] [data-k="'+c+'"]');if(inp&&!inp.disabled)inp.focus()});
+$("list").addEventListener("change",function(e){var sl=e.target.getAttribute("data-sel");if(!sl)return;var box=e.target.closest(".item"),it=st.items.find(function(x){return x.id===box.getAttribute("data-id")});
+  it[sl]=e.target.value;if(it.tipo==="DCTO"||it.tipo==="NXM")it.tieneRef=num(it.ref)>0;save();renderAll()});
 $("list").addEventListener("toggle",function(e){var b=e.target.closest&&e.target.closest(".item");if(!b)return;var it=st.items.find(function(x){return x.id===b.getAttribute("data-id")});if(it)it._mas=e.target.open},true);
 $("sheets").addEventListener("click",function(e){var p=e.target.closest(".par");if(!p)return;selId=p.getAttribute("data-id");renderList();
   var el=document.querySelector('.item[data-id="'+selId+'"]');if(el)el.scrollIntoView({behavior:"smooth",block:"center"})});
