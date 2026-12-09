@@ -404,10 +404,11 @@
   .carta{position:relative;}
   /* Encabezado negro "OFERTA EXCLUSIVA / LOCAL ..." bajo el doblez, sin mover el resto del cartel */
   .carta-head{
-    position:absolute; top:1.7cm; left:50%; transform:translateX(-50%);
-    background:#000; color:#fff; text-align:center; white-space:nowrap;
-    font-family:"Roboto",Arial,sans-serif; font-weight:900; font-size:14px; line-height:1.15;
-    padding:.15cm .9cm; letter-spacing:.02em;
+    position:absolute; top:1.7cm; left:0; right:0; transform:none;
+    background:#000; color:#fff; text-align:center; white-space:normal;
+    font-family:"Roboto",Arial,sans-serif; font-weight:900; font-size:19px; line-height:1.12;
+    padding:.2cm .25cm; letter-spacing:.02em;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
   }
   .imp-status{font-size:12.5px;line-height:1.45;color:var(--ink-soft);margin-top:10px}
   .imp-status .ok{color:var(--ink);font-weight:800}
@@ -1938,7 +1939,7 @@ function pnrPPUM(nombre,precio,forzar){
 </script>
 
 <datalist id="tipos-promo"><option value="CICLO"><option value="CATÁLOGO"><option value="BAJA DE PRECIO"><option value="OFERTA INTERNA"></datalist>
-<footer class="pnr-cred" style="text-align:center;font-size:12px;color:#8a857c;padding:18px 0 24px">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v78 · actualizada el 05-12-2026</span></footer>
+<footer class="pnr-cred" style="text-align:center;font-size:12px;color:#8a857c;padding:18px 0 24px">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v91 · actualizada el 09-12-2026 14:10 h</span></footer>
 <style>@media print{.pnr-cred{display:none!important}}</style>
 <style id="pnr-std">
 .pnr-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 18px;background:#e1251b;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.12)}
