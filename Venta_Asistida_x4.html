@@ -133,7 +133,7 @@ datalist{display:none}
   <div class="add">
     <div class="f"><label>Código balanza</label><input id="a-cod" inputmode="numeric" list="dl-cod" autocomplete="off"></div>
     <div class="f"><label>Valor kilo</label><input id="a-val" inputmode="numeric" placeholder="ej: 7990"></div>
-    <div class="f"><label>Unidad</label><select id="a-uni"><option value="auto">Automática</option><option>1/4 KG</option><option>KILO</option><option>UNIDAD</option></select></div>
+    <div class="f"><label>Unidad</label><select id="a-uni"><option value="auto">Automática</option><option>1/4 KG</option><option>100 GR</option><option>KILO</option><option>UNIDAD</option></select></div>
     <button class="pri" id="a-add">+</button>
   </div>
   <div class="hint" id="a-hint">Escribe el código y la descripción sale sola. Enter para avanzar.</div>
@@ -153,7 +153,7 @@ datalist{display:none}
 
   <h2>Carteles <span id="cnt2"></span> <button class="x" id="b-clear" style="float:right;font-size:11px;color:var(--red)">Limpiar todo</button></h2>
   <table><thead><tr><th style="width:52px">Cód.</th><th>Descripción</th><th style="width:66px">$ Kilo</th><th style="width:74px">Unidad</th><th style="width:34px">Cop.</th><th></th></tr></thead><tbody id="list"></tbody></table>
-  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v78 · actualizada el 05-12-2026</span></footer>
+  <footer class="cred">Proyecto realizado por PNR - Patricio Navarro Reyes · © 2026 Todos los derechos reservados · <span class="pnr-ver">Versión v92 · actualizada el 27-12-2026 09:40 h</span></footer>
 </aside>
 <section class="prev">
   <div id="sheets"></div>
@@ -182,7 +182,7 @@ function autoUni(cod){var m=M(cod);if(!m)return "KILO";
   if(m[0]==="02"||m[0]==="25")return "1/4 KG";
   if((m[0]===""||m[0]==="None")&&!/CONTRE|DESH|^PAN |CRUD/.test(m[1]))return "1/4 KG"; // agregados de fiambrería sin sección
   return "KILO"}
-function precioCartel(it){var v=num(it.valor);if(!(v>0))return NaN;return it.uni==="1/4 KG"?v/4:v}
+function precioCartel(it){var v=num(it.valor);if(!(v>0))return NaN;return it.uni==="1/4 KG"?v/4:it.uni==="100 GR"?v/10:v}
 function fch(v){if(!v)return "";var m=v.split("-");return m[2]+"-"+m[1]+"-"+m[0]}
 function leyendaHTML(){if(st.leg===false)return "";
   if(st.vig&&(st.des||st.has)){var t="VALIDAS "+(st.des?"DESDE EL "+fch(st.des)+" ":"")+(st.has?"AL "+fch(st.has):"");
@@ -201,7 +201,7 @@ function cartelHTML(it,i){
   var p=precioCartel(it);
   return '<div class="va'+(st.guia?' guia':'')+'" style="top:'+(i*74.25)+'mm"><div class="in">'+
     '<div class="l-desc"><div>'+esc(it.desc)+'</div></div>'+
-    '<div class="l-prec">'+(isFinite(p)?'<span class="sg">$</span><span>'+money(p)+'</span><span class="suf">'+({"1/4 KG":"1/4","KILO":"KILO","UNIDAD":"C/U"}[it.uni]||esc(it.uni))+'</span>':"")+'</div>'+
+    '<div class="l-prec">'+(isFinite(p)?'<span class="sg">$</span><span>'+money(p)+'</span><span class="suf">'+({"1/4 KG":"1/4","100 GR":"100 GR","KILO":"KILO","UNIDAD":"C/U"}[it.uni]||esc(it.uni))+'</span>':"")+'</div>'+
     ''+
     (st.ppum?'<div class="l-ppum">'+ppumHTML(it)+'</div>':'')+leyendaHTML()+
     '<div class="r r-desc"><div>'+esc(it.desc)+'</div></div>'+
@@ -235,7 +235,7 @@ function renderSheets(){
 }
 function renderList(){
   $("list").innerHTML=st.items.map(function(it){
-    var u=["1/4 KG","KILO","UNIDAD"];if(u.indexOf(it.uni)<0)u.push(it.uni);
+    var u=["1/4 KG","100 GR","KILO","UNIDAD"];if(u.indexOf(it.uni)<0)u.push(it.uni);
     return '<tr data-id="'+it.id+'"><td><input data-k="cod" value="'+esc(it.cod)+'"></td><td class="d"><input data-k="desc" value="'+esc(it.desc)+'"></td>'+
       '<td><input data-k="valor" value="'+esc(it.valor)+'"></td><td><select data-k="uni">'+u.map(function(x){return '<option'+(x===it.uni?' selected':'')+'>'+esc(x)+'</option>'}).join("")+'</select></td>'+
       '<td><input data-k="cop" type="number" min="1" value="'+esc(it.cop)+'"></td><td><button class="x" data-del="'+it.id+'">✕</button></td></tr>'}).join("");
